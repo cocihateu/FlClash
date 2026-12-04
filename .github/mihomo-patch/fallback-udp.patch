@@ -1,7 +1,8 @@
 diff --git a/adapter/outbound/base.go b/adapter/outbound/base.go
+index d6942ba..8c1ce5c 100644
 --- a/adapter/outbound/base.go
 +++ b/adapter/outbound/base.go
-@@ -303,6 +303,8 @@
+@@ -303,6 +303,8 @@ type packetConn struct {
  	connID      string
  	adapterAddr string
  	resolveUDP  func(ctx context.Context, metadata *C.Metadata) error
@@ -10,7 +11,7 @@ diff --git a/adapter/outbound/base.go b/adapter/outbound/base.go
  }
  
  func (c *packetConn) ResolveUDP(ctx context.Context, metadata *C.Metadata) error {
-@@ -328,6 +330,21 @@
+@@ -328,6 +330,21 @@ func (c *packetConn) ProviderChains() C.Chain {
  func (c *packetConn) AppendToChains(a C.ProxyAdapter) {
  	c.chain = append(c.chain, a.Name())
  	c.pdChain = append(c.pdChain, a.ProxyInfo().ProviderName)
@@ -32,7 +33,7 @@ diff --git a/adapter/outbound/base.go b/adapter/outbound/base.go
  }
  
  func (c *packetConn) LocalAddr() net.Addr {
-@@ -361,7 +378,7 @@
+@@ -361,7 +378,7 @@ func NewPacketConn(pc net.PacketConn, a ProxyAdapter) C.PacketConn {
  	default:
  		epc = N.NewDeadlineEnhancePacketConn(epc) // most conn from outbound can't handle readDeadline correctly
  	}
@@ -42,9 +43,10 @@ diff --git a/adapter/outbound/base.go b/adapter/outbound/base.go
  	return cpc
  }
 diff --git a/component/nat/table.go b/component/nat/table.go
+index c74e6f8..80df7dc 100644
 --- a/component/nat/table.go
 +++ b/component/nat/table.go
-@@ -3,28 +3,121 @@
+@@ -3,28 +3,121 @@ package nat
  import (
  	"net"
  	"sync"
@@ -173,7 +175,7 @@ diff --git a/component/nat/table.go b/component/nat/table.go
  }
  
  func (t *Table) Delete(key string) {
-@@ -93,7 +186,7 @@
+@@ -93,7 +186,7 @@ func makeLock() *sync.Cond {
  	return sync.NewCond(&sync.Mutex{})
  }
  
@@ -185,9 +187,10 @@ diff --git a/component/nat/table.go b/component/nat/table.go
 +	return &Table{retiredHosts: lru.New(lru.WithAge[destination, string](int64(udpTimeout / time.Second)))}
  }
 diff --git a/component/sniffer/dispatcher.go b/component/sniffer/dispatcher.go
+index 3f5180e..1b20710 100644
 --- a/component/sniffer/dispatcher.go
 +++ b/component/sniffer/dispatcher.go
-@@ -82,7 +82,7 @@
+@@ -82,7 +82,7 @@ func (sd *Dispatcher) forceSniff(metadata *C.Metadata) bool {
  // UDPSniff is called when a UDP NAT is created and passed the first initialization packet.
  // It may return a wrapped packetSender if the sniffer process needs to wait for multiple packets.
  // This function must be non-blocking, and any blocking operations should be done in the wrapped packetSender.
@@ -196,7 +199,7 @@ diff --git a/component/sniffer/dispatcher.go b/component/sniffer/dispatcher.go
  	metadata := packet.Metadata()
  	if sd.shouldOverride(metadata) {
  		for _, current := range sd.sniffers {
-@@ -100,7 +100,11 @@
+@@ -100,7 +100,11 @@ func (sd *Dispatcher) UDPSniff(packet C.PacketAdapter, packetSender C.PacketSend
  					}
  
  					if wrapable, ok := current.Sniffer.(sniffer.MultiPacketSniffer); ok {
@@ -210,9 +213,10 @@ diff --git a/component/sniffer/dispatcher.go b/component/sniffer/dispatcher.go
  
  					host, err := current.SniffData(packet.Data())
 diff --git a/component/sniffer/quic_sniffer.go b/component/sniffer/quic_sniffer.go
+index 8b64fc5..7a21b10 100644
 --- a/component/sniffer/quic_sniffer.go
 +++ b/component/sniffer/quic_sniffer.go
-@@ -151,6 +151,7 @@
+@@ -151,6 +151,7 @@ type quicPacketSender struct {
  	receivedCryptoData  bitmap
  	contiguousCryptoEnd uint64
  	result              string
@@ -220,7 +224,7 @@ diff --git a/component/sniffer/quic_sniffer.go b/component/sniffer/quic_sniffer.
  
  	replaceDomain sniffer.ReplaceDomain
  
-@@ -237,6 +238,9 @@
+@@ -237,6 +238,9 @@ func (q *quicPacketSender) readQUICData(b []byte) error {
  	if err != nil {
  		return err
  	}
@@ -230,7 +234,7 @@ diff --git a/component/sniffer/quic_sniffer.go b/component/sniffer/quic_sniffer.
  	if domain != "" {
  		q.lock.Lock()
  		q.result = domain
-@@ -247,10 +251,22 @@
+@@ -247,10 +251,22 @@ func (q *quicPacketSender) readQUICData(b []byte) error {
  	return nil
  }
  
@@ -256,7 +260,7 @@ diff --git a/component/sniffer/quic_sniffer.go b/component/sniffer/quic_sniffer.
  func (q *quicPacketSender) readQUICPacket(b []byte, coalesced bool) (int, error) {
  	buffer := buf.As(b)
  
-@@ -260,7 +276,7 @@
+@@ -260,7 +276,7 @@ func (q *quicPacketSender) readQUICPacket(b []byte, coalesced bool) (int, error)
  	}
  
  	if typeByte&0x80 == 0 {
@@ -266,9 +270,10 @@ diff --git a/component/sniffer/quic_sniffer.go b/component/sniffer/quic_sniffer.
  		}
  		return 0, errNotQUICInitial
 diff --git a/constant/adapters.go b/constant/adapters.go
+index ffb1f2a..ed3da92 100644
 --- a/constant/adapters.go
 +++ b/constant/adapters.go
-@@ -106,6 +106,8 @@
+@@ -106,6 +106,8 @@ type PacketConn interface {
  	N.EnhancePacketConn
  	Connection
  	ResolveUDP(ctx context.Context, metadata *Metadata) error
@@ -278,9 +283,10 @@ diff --git a/constant/adapters.go b/constant/adapters.go
  
  type Dialer interface {
 diff --git a/listener/tproxy/packet.go b/listener/tproxy/packet.go
+index 0a0f5cd..1cee33d 100644
 --- a/listener/tproxy/packet.go
 +++ b/listener/tproxy/packet.go
-@@ -57,36 +57,26 @@
+@@ -57,36 +57,26 @@ func createOrGetLocalConn(rAddr, lAddr netip.AddrPort, tunnel C.Tunnel, addition
  	local := lAddr.String()
  	natTable := tunnel.NatTable()
  	localConn := natTable.GetForLocalConn(local, remote)
@@ -314,8 +320,7 @@ diff --git a/listener/tproxy/packet.go b/listener/tproxy/packet.go
 -		}
 +	if localConn != nil {
 +		return localConn, nil
- 	}
--	return localConn, nil
++	}
 +	// Associations on this endpoint can receive concurrently from the same reply address.
 +	cond, _ := natTable.GetOrCreateLockForLocalConn(local, remote)
 +	if cond == nil {
@@ -330,16 +335,18 @@ diff --git a/listener/tproxy/packet.go b/listener/tproxy/packet.go
 +	if err != nil {
 +		log.Errorln("listenLocalConn failed with error: %s, packet loss (rAddr[%T]=%s lAddr[%T]=%s)", err.Error(), rAddr, remote, lAddr, local)
 +		return nil, err
-+	}
+ 	}
+-	return localConn, nil
 +	natTable.AddForLocalConn(local, remote, conn)
 +	return conn, nil
  }
  
  // this function listen at rAddr
 diff --git a/tunnel/connection.go b/tunnel/connection.go
+index 3a66a76..49bc1fa 100644
 --- a/tunnel/connection.go
 +++ b/tunnel/connection.go
-@@ -26,7 +26,7 @@
+@@ -26,7 +26,7 @@ type packetSender struct {
  
  // newPacketSender return a chan based C.PacketSender
  // It ensures that packets can be sent sequentially and without blocking
@@ -348,7 +355,7 @@ diff --git a/tunnel/connection.go b/tunnel/connection.go
  	ctx, cancel := context.WithCancel(context.Background())
  	ch := make(chan C.PacketAdapter, senderCapacity)
  	return &packetSender{
-@@ -115,11 +115,11 @@
+@@ -115,11 +115,11 @@ func (s *packetSender) Process(pc C.PacketConn, proxy C.WriteBackProxy) {
  	}
  }
  
@@ -362,7 +369,7 @@ diff --git a/tunnel/connection.go b/tunnel/connection.go
  		default:
  			return // no data, exit goroutine
  		}
-@@ -146,7 +146,7 @@
+@@ -146,7 +146,7 @@ func (s *packetSender) Send(packet C.PacketAdapter) {
  
  func (s *packetSender) Close() {
  	s.cancel()
@@ -371,7 +378,7 @@ diff --git a/tunnel/connection.go b/tunnel/connection.go
  }
  
  func (s *packetSender) DoSniff(metadata *C.Metadata) error { return nil }
-@@ -165,14 +165,7 @@
+@@ -165,14 +165,7 @@ func handleUDPToRemote(packet C.UDPPacket, pc C.PacketConn, addr *net.UDPAddr) e
  	return nil
  }
  
@@ -387,7 +394,7 @@ diff --git a/tunnel/connection.go b/tunnel/connection.go
  	for {
  		_ = pc.SetReadDeadline(time.Now().Add(udpTimeout))
  		data, put, from, err := pc.WaitReadFrom()
-@@ -207,16 +200,6 @@
+@@ -207,16 +200,6 @@ func handleUDPToLocal(writeBack C.WriteBack, pc C.PacketConn, sender C.PacketSen
  	}
  }
  
@@ -405,9 +412,10 @@ diff --git a/tunnel/connection.go b/tunnel/connection.go
  	N.Relay(inbound, outbound)
  }
 diff --git a/tunnel/tunnel.go b/tunnel/tunnel.go
+index 831e195..b59a541 100644
 --- a/tunnel/tunnel.go
 +++ b/tunnel/tunnel.go
-@@ -41,7 +41,7 @@
+@@ -41,7 +41,7 @@ var (
  	status        = atomic.NewInt32Enum(Suspend)
  	udpInit       sync.Once
  	udpQueues     []chan C.PacketAdapter
@@ -416,7 +424,7 @@ diff --git a/tunnel/tunnel.go b/tunnel/tunnel.go
  	rules         []C.Rule
  	listeners     = make(map[string]C.InboundListener)
  	subRules      map[string][]C.Rule
-@@ -439,65 +439,88 @@
+@@ -439,66 +439,89 @@ func handleUDPConn(packet C.PacketAdapter) {
  	}
  
  	key := packet.Key()
@@ -449,7 +457,16 @@ diff --git a/tunnel/tunnel.go b/tunnel/tunnel.go
 -			if err != nil {
 -				log.Warnln("[UDP] Parse metadata failed: %s", err.Error())
 -				return nil, nil, err
--			}
++	if sender == nil {
++		return
++	}
++	go func() {
++		var sharedConn C.PacketConn
++		joined := false
++		defer func() {
++			if !joined {
++				natTable.RemoveSender(key, target, sender)
+ 			}
 -
 -			dialMetadata := metadata.Pure()
 -			ctx, cancel := context.WithTimeout(context.Background(), C.DefaultUDPTimeout)
@@ -460,17 +477,8 @@ diff --git a/tunnel/tunnel.go b/tunnel/tunnel.go
 -				logMetadataErr(metadata, rule, proxy, err)
 -			})
 -			if err != nil {
+-				notifyDialFailure(metadata, rule, proxy, err)
 -				return nil, nil, err
-+	if sender == nil {
-+		return
-+	}
-+	go func() {
-+		var sharedConn C.PacketConn
-+		joined := false
-+		defer func() {
-+			if !joined {
-+				natTable.RemoveSender(key, target, sender)
-+			}
 +			sender.Close()
 +			if sharedConn != nil {
 +				_ = sharedConn.Close()
@@ -518,6 +526,7 @@ diff --git a/tunnel/tunnel.go b/tunnel/tunnel.go
 +		}, func(err error) { logMetadataErr(metadata, rule, proxy, err) })
 +		cancel()
 +		if err != nil {
++			notifyDialFailure(metadata, rule, proxy, err)
 +			return
 +		}
 +		isolated := rawPc.OnFallbackClose(func() { natTable.RetireDestination(key, target, sender, sniffHost) })
