@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
 
@@ -29,6 +30,13 @@ class CommonPrint {
     final payload = '[APP] $text';
     debugPrint(payload);
     if (!globalState.isAttach) {
+      return;
+    }
+    LogLevel minLevel = LogLevel.info;
+    try {
+      minLevel = globalState.container.read(patchClashConfigProvider).logLevel;
+    } catch (_) {}
+    if (minLevel == LogLevel.silent || logLevel.index < minLevel.index) {
       return;
     }
     globalState.container

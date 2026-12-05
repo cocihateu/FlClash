@@ -125,8 +125,11 @@ class ApplicationState extends ConsumerState<Application> {
   }
 
   Future<void> _handleConnectivityChanged(NetworkState state) async {
+    final wifiText = state.wifi ? '已连接' : '未连接';
+    final vpnText = state.vpn ? '已开启' : '未开启';
     commonPrint.log(
-      'connectivityChanged wifi: ${state.wifi} vpn: ${state.vpn}',
+      '网络状态变化：Wi-Fi $wifiText，VPN $vpnText',
+      logLevel: LogLevel.debug,
     );
     unawaited(ref.read(systemActionProvider.notifier).updateLocalIp());
     final hasVpn = state.vpn;

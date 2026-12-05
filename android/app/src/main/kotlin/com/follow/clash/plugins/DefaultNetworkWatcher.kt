@@ -12,9 +12,21 @@ class DefaultNetworkWatcher(
     private val connectivity: ConnectivityManager,
     private val onChanged: (Map<String, Boolean>) -> Unit,
 ) {
+    private data class Snapshot(
+        val network: Network?,
+        val wifi: Boolean,
+        val vpn: Boolean,
+    )
+
     private val handler = Handler(Looper.getMainLooper())
-    private val report = Runnable { onChanged(state()) }
+    private val report = Runnable {
+        val snap = snapshot()
+        if (snap == lastReported) return@Runnable
+        lastReported = snap
+        onChanged(mapOf("wifi" to snap.wifi, "vpn" to snap.vpn))
+    }
     private var registered = false
+    private var lastReported: Snapshot? = null
 
     @Volatile
     private var current: Pair<Network, NetworkCapabilities>? = null
@@ -35,6 +47,7 @@ class DefaultNetworkWatcher(
 
     fun start() {
         if (registered) return
+        lastReported = null
         current = connectivity.activeNetwork?.let { network ->
             connectivity.getNetworkCapabilities(network)?.let { network to it }
         }
@@ -46,6 +59,7 @@ class DefaultNetworkWatcher(
 
     fun stop() {
         handler.removeCallbacks(report)
+        lastReported = null
         if (!registered) return
         runCatching { connectivity.unregisterNetworkCallback(callback) }
         registered = false
@@ -56,13 +70,15 @@ class DefaultNetworkWatcher(
         handler.postDelayed(report, SETTLE_MILLIS)
     }
 
-    private fun state(): Map<String, Boolean> {
-        val capabilities = current?.second
+    private fun snapshot(): Snapshot {
+        val pair = current
+        val capabilities = pair?.second
         fun has(transport: Int) = capabilities?.hasTransport(transport) == true
-        return mapOf(
-            "wifi" to (has(NetworkCapabilities.TRANSPORT_WIFI) ||
-                has(NetworkCapabilities.TRANSPORT_WIFI_AWARE)),
-            "vpn" to has(NetworkCapabilities.TRANSPORT_VPN),
+        return Snapshot(
+            network = pair?.first,
+            wifi = has(NetworkCapabilities.TRANSPORT_WIFI) ||
+                has(NetworkCapabilities.TRANSPORT_WIFI_AWARE),
+            vpn = has(NetworkCapabilities.TRANSPORT_VPN),
         )
     }
 }
