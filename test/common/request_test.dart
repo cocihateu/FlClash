@@ -163,6 +163,29 @@ void main() {
       return Request()..dio.httpClientAdapter = _HostAdapter(byHost);
     }
 
+    test('no published stable release answers no update', () async {
+      final request = requestAnswering({
+        'api.github.com': () => ResponseBody.fromString('{}', 404),
+      });
+      expect(await request.checkForUpdate(UpdateChannel.stable), isNull);
+    });
+
+    test('release-list redirect answers no update', () async {
+      final request = requestAnswering({
+        'api.github.com': () => ResponseBody.fromString('{}', 403),
+        'github.com': () => ResponseBody.fromString(
+          '',
+          302,
+          headers: {
+            HttpHeaders.locationHeader: [
+              'https://github.com/owner/repo/releases',
+            ],
+          },
+        ),
+      });
+      expect(await request.checkForUpdate(UpdateChannel.stable), isNull);
+    });
+
     test('reads the release from the API', () async {
       final request = requestAnswering({
         'api.github.com': () => ResponseBody.fromString(
@@ -244,6 +267,11 @@ void main() {
 
     const api = 'api.github.com/repos/$repository/releases';
     const feed = 'github.com/$repository/releases.atom';
+
+    test('empty release list answers no prerelease update', () async {
+      final request = requestAnswering({api: () => json([])});
+      expect(await request.checkForUpdate(UpdateChannel.pre), isNull);
+    });
 
     test('stable reads only the latest release', () async {
       final request = requestAnswering({
