@@ -95,6 +95,12 @@ class ChinaPackageMatcherTest {
     }
 
     @Test
+    fun `skips the Android framework without skipping Settings`() {
+        assertTrue(ChinaPackageMatcher.isSkipped("android"))
+        assertFalse(ChinaPackageMatcher.isSkipped("com.android.settings"))
+    }
+
+    @Test
     fun `the skip list applies a dot boundary`() {
         assertTrue(ChinaPackageMatcher.isSkipped("com.google"))
         assertTrue(ChinaPackageMatcher.isSkipped("com.google.android.gms"))

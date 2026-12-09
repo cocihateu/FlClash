@@ -24,6 +24,8 @@ internal object ChinaPackageMatcher {
         .replace('$', '.')
 
     private val SKIPPED_PREFIXES = listOf(
+        // Core Android framework package; skip scanning framework-res.apk or OEM components.
+        "android",
         "com.google",
         "com.android.chrome",
         "com.android.vending",

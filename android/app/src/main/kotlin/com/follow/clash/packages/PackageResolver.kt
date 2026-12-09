@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.ComponentInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Process
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.follow.clash.models.InstalledPackage
 import java.io.File
@@ -52,18 +53,20 @@ internal class PackageResolver(
         }
         return packages.asSequence()
             .filter { info ->
-                info.packageName != appPackageName && info.packageName != ANDROID_PACKAGE_NAME
+                info.applicationInfo != null &&
+                    shouldIncludePackage(info.packageName, appPackageName)
             }
             .map { info ->
+                val applicationInfo = requireNotNull(info.applicationInfo)
                 InstalledPackage(
                     packageName = info.packageName,
-                    label = info.applicationInfo?.loadLabel(packageManager)?.toString()
-                        ?: info.packageName,
-                    system = info.applicationInfo?.let { applicationInfo ->
-                        applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
-                    } == true,
-                    internet = info.requestedPermissions
-                        ?.contains(Manifest.permission.INTERNET) == true,
+                    label = applicationInfo.loadLabel(packageManager).toString()
+                        .ifEmpty { info.packageName },
+                    system = applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0,
+                    internet = hasInternetAccess(
+                        info.requestedPermissions,
+                        applicationInfo.uid,
+                    ),
                     lastUpdateTime = info.lastUpdateTime,
                 )
             }.toList()
@@ -128,12 +131,22 @@ internal class PackageResolver(
     companion object {
         const val GET_INSTALLED_APPS = "com.android.permission.GET_INSTALLED_APPS"
 
-        private const val ANDROID_PACKAGE_NAME = "android"
         private const val MAX_DEX_SIZE_BYTES = 15_000_000L
 
         private val PACKAGE_INFO_FLAGS = PackageManager.GET_ACTIVITIES or
             PackageManager.GET_SERVICES or
             PackageManager.GET_RECEIVERS or
             PackageManager.GET_PROVIDERS
+
+        internal fun shouldIncludePackage(
+            packageName: String,
+            appPackageName: String,
+        ): Boolean = packageName != appPackageName
+
+        internal fun hasInternetAccess(
+            requestedPermissions: Array<String>?,
+            uid: Int?,
+        ): Boolean = requestedPermissions?.contains(Manifest.permission.INTERNET) == true ||
+            (uid != null && uid < Process.FIRST_APPLICATION_UID)
     }
 }

@@ -457,7 +457,7 @@ class _AccessViewState extends ConsumerState<AccessView>
 AccessControlProps _withoutLists(AccessControlProps state) =>
     state.copyWith(acceptList: const [], rejectList: const []);
 
-final _packageNamePattern = RegExp(r'^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$');
+final _packageNamePattern = RegExp(r'^(android|[a-zA-Z]\w*(\.[a-zA-Z]\w*)+)$');
 
 List<String> _parsePackageNames(String text) => text
     .split('\n')

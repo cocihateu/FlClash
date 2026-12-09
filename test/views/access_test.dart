@@ -788,6 +788,20 @@ void main() {
       await teardownView(tester);
     });
 
+    testWidgets('imports the android package name', (tester) async {
+      seedAccessControl(const AccessControlProps(enable: true));
+      await pumpAccessView(tester);
+
+      await importText(tester, 'android\ncom.example.chat\nandroids\n');
+
+      expect(container.read(accessControlStateProvider).rejectList, [
+        'android',
+        'com.example.chat',
+      ]);
+
+      await teardownView(tester);
+    });
+
     testWidgets('keeps the list when nothing is a package name', (
       tester,
     ) async {
