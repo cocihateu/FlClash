@@ -828,6 +828,111 @@ index d48a1ba6..765bbb1b 100644
  	// Iterate over extensions and check for utls.ALPNExtension
  	hasALPNExtension := false
  	for _, extension := range c.Extensions {
+diff --git a/config/config.go b/config/config.go
+index b541ed26..036465f1 100644
+--- a/config/config.go
++++ b/config/config.go
+@@ -168,6 +168,7 @@ type DNS struct {
+ 	FakeIPPool6           *fakeip.Pool
+ 	FakeIPSkipper         *fakeip.Skipper
+ 	FakeIPTTL             int
++	FakeIPDisableMapping  bool
+ 	NameServerPolicy      []dns.Policy
+ 	ProxyServerNameserver []dns.NameServer
+ 	ProxyServerPolicy     []dns.Policy
+@@ -237,6 +238,7 @@ type RawDNS struct {
+ 	FakeIPRange6                 string                              `yaml:"fake-ip-range6" json:"fake-ip-range6"`
+ 	FakeIPFilter                 []string                            `yaml:"fake-ip-filter" json:"fake-ip-filter"`
+ 	FakeIPFilterMode             C.FilterMode                        `yaml:"fake-ip-filter-mode" json:"fake-ip-filter-mode"`
++	FakeIPDisableMapping         bool                                `yaml:"fake-ip-disable-mapping" json:"fake-ip-disable-mapping"`
+ 	FakeIPTTL                    int                                 `yaml:"fake-ip-ttl" json:"fake-ip-ttl"`
+ 	DefaultNameserver            []string                            `yaml:"default-nameserver" json:"default-nameserver"`
+ 	CacheAlgorithm               string                              `yaml:"cache-algorithm" json:"cache-algorithm"`
+@@ -1539,6 +1541,7 @@ func parseDNS(rawCfg *RawConfig, ruleProviders map[string]P.RuleProvider) (*DNS,
+ 
+ 		dnsCfg.FakeIPSkipper = skipper
+ 		dnsCfg.FakeIPTTL = cfg.FakeIPTTL
++		dnsCfg.FakeIPDisableMapping = cfg.FakeIPDisableMapping
+ 
+ 		if dnsCfg.FakeIPRange.IsValid() {
+ 			pool, err := fakeip.New(fakeip.Options{
+diff --git a/dns/enhancer.go b/dns/enhancer.go
+index 9cf3e194..ab097a02 100644
+--- a/dns/enhancer.go
++++ b/dns/enhancer.go
+@@ -10,14 +10,15 @@ import (
+ )
+ 
+ type ResolverEnhancer struct {
+-	ipv6          bool
+-	mode          C.DNSMode
+-	fakeIPPool    *fakeip.Pool
+-	fakeIPPool6   *fakeip.Pool
+-	fakeIPSkipper *fakeip.Skipper
+-	fakeIPTTL     int
+-	mapping       *lru.LruCache[netip.Addr, string]
+-	useHosts      bool
++	ipv6                 bool
++	mode                 C.DNSMode
++	fakeIPPool           *fakeip.Pool
++	fakeIPPool6          *fakeip.Pool
++	fakeIPSkipper        *fakeip.Skipper
++	fakeIPTTL            int
++	fakeIPDisableMapping bool
++	mapping              *lru.LruCache[netip.Addr, string]
++	useHosts             bool
+ }
+ 
+ func (h *ResolverEnhancer) FakeIPEnabled() bool {
+@@ -159,13 +160,14 @@ func (h *ResolverEnhancer) StoreFakePoolState() {
+ }
+ 
+ type EnhancerConfig struct {
+-	IPv6          bool
+-	EnhancedMode  C.DNSMode
+-	FakeIPPool    *fakeip.Pool
+-	FakeIPPool6   *fakeip.Pool
+-	FakeIPSkipper *fakeip.Skipper
+-	FakeIPTTL     int
+-	UseHosts      bool
++	IPv6                 bool
++	EnhancedMode         C.DNSMode
++	FakeIPPool           *fakeip.Pool
++	FakeIPPool6          *fakeip.Pool
++	FakeIPSkipper        *fakeip.Skipper
++	FakeIPTTL            int
++	FakeIPDisableMapping bool
++	UseHosts             bool
+ }
+ 
+ func NewEnhancer(cfg EnhancerConfig) *ResolverEnhancer {
+@@ -182,6 +184,7 @@ func NewEnhancer(cfg EnhancerConfig) *ResolverEnhancer {
+ 		}
+ 		e.fakeIPSkipper = cfg.FakeIPSkipper
+ 		e.fakeIPTTL = cfg.FakeIPTTL
++		e.fakeIPDisableMapping = cfg.FakeIPDisableMapping
+ 		if e.fakeIPTTL < 1 {
+ 			e.fakeIPTTL = 1
+ 		}
+diff --git a/dns/middleware.go b/dns/middleware.go
+index fa6cb68b..cdf95c82 100644
+--- a/dns/middleware.go
++++ b/dns/middleware.go
+@@ -237,11 +237,13 @@ func newHandler(resolver resolver.Resolver, mapper *ResolverEnhancer) handler {
+ 		middlewares = append(middlewares, withHosts(mapper.mapping))
+ 	}
+ 
++	disableMapping := false
+ 	if mapper.mode == C.DNSFakeIP {
+ 		middlewares = append(middlewares, withFakeIP(mapper.fakeIPSkipper, mapper.fakeIPPool, mapper.fakeIPPool6, mapper.fakeIPTTL))
++		disableMapping = mapper.fakeIPDisableMapping
+ 	}
+ 
+-	if mapper.mode != C.DNSNormal {
++	if mapper.mode != C.DNSNormal && !disableMapping {
+ 		middlewares = append(middlewares, withMapping(mapper.mapping))
+ 	}
+ 
 diff --git a/dns/resolver.go b/dns/resolver.go
 index 32fbb3d1..ae0f8242 100644
 --- a/dns/resolver.go
@@ -975,6 +1080,32 @@ index f1b11ab1..7c3b2fb9 100644
  github.com/metacubex/wireguard-go v0.0.0-20250820062549-a6cecdd7f57f h1:FGBPRb1zUabhPhDrlKEjQ9lgIwQ6cHL4x8M9lrERhbk=
  github.com/metacubex/wireguard-go v0.0.0-20250820062549-a6cecdd7f57f/go.mod h1:oPGcV994OGJedmmxrcK9+ni7jUEMGhR+uVQAdaduIP4=
  github.com/metacubex/yamux v0.0.0-20250918083631-dd5f17c0be49 h1:lhlqpYHopuTLx9xQt22kSA9HtnyTDmk5XjjQVCGHe2E=
+diff --git a/hub/executor/executor.go b/hub/executor/executor.go
+index dc7c66b9..6398ab75 100644
+--- a/hub/executor/executor.go
++++ b/hub/executor/executor.go
+@@ -265,13 +265,14 @@ func updateDNS(c *config.DNS, generalIPv6 bool) {
+ 		CacheMaxSize:         c.CacheMaxSize,
+ 	})
+ 	m := dns.NewEnhancer(dns.EnhancerConfig{
+-		IPv6:          ipv6,
+-		EnhancedMode:  c.EnhancedMode,
+-		FakeIPPool:    c.FakeIPPool,
+-		FakeIPPool6:   c.FakeIPPool6,
+-		FakeIPSkipper: c.FakeIPSkipper,
+-		FakeIPTTL:     c.FakeIPTTL,
+-		UseHosts:      c.UseHosts,
++		IPv6:                 ipv6,
++		EnhancedMode:         c.EnhancedMode,
++		FakeIPPool:           c.FakeIPPool,
++		FakeIPPool6:          c.FakeIPPool6,
++		FakeIPSkipper:        c.FakeIPSkipper,
++		FakeIPTTL:            c.FakeIPTTL,
++		UseHosts:             c.UseHosts,
++		FakeIPDisableMapping: c.FakeIPDisableMapping,
+ 	})
+ 
+ 	// reuse cache of old host mapper
 diff --git a/listener/sing_tun/server.go b/listener/sing_tun/server.go
 index 3373a464..01b0d0f6 100644
 --- a/listener/sing_tun/server.go
