@@ -9,9 +9,10 @@ hunk offsets to its pinned source.
 SimpleXray implements the equivalent policy through its existing
 Kotlin `FallbackRelayServer`, `GroupRuntimeController`, `RelayConnections`, and `FallbackPolicy`.
 
-The [build instructions](../../README.md#build) apply both patches in full to the pinned core:
+The [build instructions](../../README.md#build) apply all three patches in full to the pinned core:
 first `enhance-fallback.patch` for the group policy and provider health-check
-integration, then `fallback-udp.patch` for destination-specific UDP routing.
+integration, then `fallback-udp.patch` for destination-specific UDP routing,
+and finally `mihomo-v1.19.35.patch` to backport Mihomo v1.19.35 fixes and features.
 CMA's debug, pre-release, and release workflows compile the group package with `go build ./adapter/outboundgroup/...`.
 
 ## Shared contract

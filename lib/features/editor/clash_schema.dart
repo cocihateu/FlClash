@@ -533,6 +533,7 @@ const _vlessTransport = {
     'uplink-chunk-size': _str,
     'sc-max-each-post-bytes': _str,
     'sc-min-posts-interval-ms': _str,
+    'max-receive-buffer-per-stream': _str,
     'reuse-settings': _xhttpReuse,
     'download-settings': YamlSchema.map({
       ..._server,
@@ -540,6 +541,7 @@ const _vlessTransport = {
       'host': _str,
       'headers': YamlSchema.dict(_str),
       'reuse-settings': _xhttpReuse,
+      'max-receive-buffer-per-stream': _str,
       ..._optionalTls,
       ..._tlsLayers,
       ..._reality,

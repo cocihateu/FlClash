@@ -14,11 +14,13 @@ Update submodules first. The ClashMeta Go core lives in `core/Clash.Meta/`, the 
 git submodule update --init --recursive
 git -C core/Clash.Meta apply "$PWD/.github/mihomo-patch/enhance-fallback.patch"
 git -C core/Clash.Meta apply "$PWD/.github/mihomo-patch/fallback-udp.patch"
+git -C core/Clash.Meta apply "$PWD/.github/mihomo-patch/mihomo-v1.19.35.patch"
 ```
 
-Apply both patches once, in full, after initializing the pinned Core submodule. First apply `enhance-fallback.patch`
-for the group policy and the provider's health-check completion callback. Then apply `fallback-udp.patch`
-so destinations sharing a local UDP endpoint can fail over independently.
+Apply all three patches once, in full, after initializing the pinned Core submodule. First apply `enhance-fallback.patch`
+for the group policy and the provider's health-check completion callback, then `fallback-udp.patch`
+so destinations sharing a local UDP endpoint can fail over independently, and finally `mihomo-v1.19.35.patch`
+for backported Mihomo v1.19.35 fixes and features.
 FlClash follows CMA's observation and failure policy while retaining its upstream `UsePosition` constructor
 argument and adapting hunk offsets to the pinned source. The manual `build`
 workflow compiles the production package remotely with `go build ./adapter/outboundgroup/...`.

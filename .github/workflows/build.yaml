@@ -130,6 +130,8 @@ jobs:
           git -C core/Clash.Meta apply --check "$GITHUB_WORKSPACE/.github/mihomo-patch/enhance-fallback.patch"
           git -C core/Clash.Meta apply "$GITHUB_WORKSPACE/.github/mihomo-patch/enhance-fallback.patch"
           git -C core/Clash.Meta apply "$GITHUB_WORKSPACE/.github/mihomo-patch/fallback-udp.patch"
+          git -C core/Clash.Meta apply --check "$GITHUB_WORKSPACE/.github/mihomo-patch/mihomo-v1.19.35.patch"
+          git -C core/Clash.Meta apply "$GITHUB_WORKSPACE/.github/mihomo-patch/mihomo-v1.19.35.patch"
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -195,6 +197,8 @@ jobs:
           git -C core/Clash.Meta apply --check "$GITHUB_WORKSPACE/.github/mihomo-patch/enhance-fallback.patch"
           git -C core/Clash.Meta apply "$GITHUB_WORKSPACE/.github/mihomo-patch/enhance-fallback.patch"
           git -C core/Clash.Meta apply "$GITHUB_WORKSPACE/.github/mihomo-patch/fallback-udp.patch"
+          git -C core/Clash.Meta apply --check "$GITHUB_WORKSPACE/.github/mihomo-patch/mihomo-v1.19.35.patch"
+          git -C core/Clash.Meta apply "$GITHUB_WORKSPACE/.github/mihomo-patch/mihomo-v1.19.35.patch"
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -251,6 +255,8 @@ jobs:
           git -C core/Clash.Meta apply --check "$GITHUB_WORKSPACE/.github/mihomo-patch/enhance-fallback.patch"
           git -C core/Clash.Meta apply "$GITHUB_WORKSPACE/.github/mihomo-patch/enhance-fallback.patch"
           git -C core/Clash.Meta apply "$GITHUB_WORKSPACE/.github/mihomo-patch/fallback-udp.patch"
+          git -C core/Clash.Meta apply --check "$GITHUB_WORKSPACE/.github/mihomo-patch/mihomo-v1.19.35.patch"
+          git -C core/Clash.Meta apply "$GITHUB_WORKSPACE/.github/mihomo-patch/mihomo-v1.19.35.patch"
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -443,6 +449,8 @@ jobs:
           git -C core/Clash.Meta apply --check "$GITHUB_WORKSPACE/.github/mihomo-patch/enhance-fallback.patch"
           git -C core/Clash.Meta apply "$GITHUB_WORKSPACE/.github/mihomo-patch/enhance-fallback.patch"
           git -C core/Clash.Meta apply "$GITHUB_WORKSPACE/.github/mihomo-patch/fallback-udp.patch"
+          git -C core/Clash.Meta apply --check "$GITHUB_WORKSPACE/.github/mihomo-patch/mihomo-v1.19.35.patch"
+          git -C core/Clash.Meta apply "$GITHUB_WORKSPACE/.github/mihomo-patch/mihomo-v1.19.35.patch"
 
       - name: Apply the tag's version
         shell: bash
