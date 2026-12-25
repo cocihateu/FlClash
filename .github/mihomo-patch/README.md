@@ -12,7 +12,7 @@ Kotlin `FallbackRelayServer`, `GroupRuntimeController`, `RelayConnections`, and 
 The [build instructions](../../README.md#build) apply all three patches in full to the pinned core:
 first `enhance-fallback.patch` for the group policy and provider health-check
 integration, then `fallback-udp.patch` for destination-specific UDP routing,
-and finally `mihomo-v1.19.35.patch` to backport Mihomo v1.19.35 fixes and features.
+and finally `mihomo-v1.19.36.patch` to backport Mihomo v1.19.36 fixes and features.
 CMA's debug, pre-release, and release workflows compile the group package with `go build ./adapter/outboundgroup/...`.
 
 ## Shared contract

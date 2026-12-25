@@ -109,14 +109,14 @@ You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 (release b
 [Go](https://go.dev/dl/) 1.27 and [Rust](https://rustup.rs/) installed through rustup. Each platform builds on its own
 host, except Android, which builds anywhere.
 
-Apply all three core patches in order: fallback group and provider health-check integration, destination-specific UDP routing, and the Mihomo v1.19.35 backport.
+Apply all three core patches in order: fallback group and provider health-check integration, destination-specific UDP routing, and the Mihomo v1.19.36 backport.
 
 ```bash
 git clone --recursive https://github.com/cocihateu/FlClash.git
 cd FlClash
 git -C core/Clash.Meta apply "$PWD/.github/mihomo-patch/enhance-fallback.patch"
 git -C core/Clash.Meta apply "$PWD/.github/mihomo-patch/fallback-udp.patch"
-git -C core/Clash.Meta apply "$PWD/.github/mihomo-patch/mihomo-v1.19.35.patch"
+git -C core/Clash.Meta apply "$PWD/.github/mihomo-patch/mihomo-v1.19.36.patch"
 flutter pub get
 dart tool/package.dart android   # or windows, macos, linux
 ```
